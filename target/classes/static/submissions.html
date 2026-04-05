@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Submissions - Nexus Code Judge</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/api.js" defer></script>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">NexusJudge</a>
+        <div class="nav-links" id="auth-links"></div>
+    </nav>
+
+    <div class="container">
+        <div class="header-section">
+            <div>
+                <h1>Submission History</h1>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">Review your past executions and AI feedback.</p>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Language</th>
+                        <th>Feedback</th>
+                    </tr>
+                </thead>
+                <tbody id="submissionsBody">
+                    <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if(!api.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = api.getUser();
+
+            try {
+                const data = await api.request(`/submissions/user/${user.id}`);
+                const tbody = document.getElementById('submissionsBody');
+                
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No submissions yet.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.map(sub => {
+                    let badgeClass = 'badge-error';
+                    if (sub.score === 100) badgeClass = 'badge-success';
+                    else if (sub.score > 0) badgeClass = 'badge-warning';
+
+                    return `
+                    <tr>
+                        <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-secondary);">#${sub.id}</td>
+                        <td><span class="badge ${badgeClass}">${sub.status}</span></td>
+                        <td style="font-family: 'JetBrains Mono', monospace;">${sub.score}</td>
+                        <td style="text-transform: capitalize;">${sub.language}</td>
+                        <td style="font-size: 0.9rem; max-width: 300px;">
+                            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${sub.feedback}">${sub.feedback || '-'}</div>
+                        </td>
+                    </tr>
+                `}).join('');
+            } catch (err) {
+                document.getElementById('submissionsBody').innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--error);">Failed to load history.</td></tr>`;
+            }
+        });
+    </script>
+</body>
+</html>

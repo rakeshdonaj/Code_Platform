@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solve Problem - Nexus Code Judge</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/api.js" defer></script>
+</head>
+<body style="overflow: hidden;">
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <nav class="navbar" style="padding: 1rem 5%">
+        <a href="index.html" class="nav-brand">NexusJudge</a>
+        <div class="nav-links" id="auth-links"></div>
+    </nav>
+
+    <div class="container" style="max-width: 100%; padding: 1.5rem; padding-top: 0;">
+        <div class="problem-workspace">
+            
+            <!-- Left Side: Description -->
+            <div class="problem-description" id="problemDesc">
+                Loading problem details...
+            </div>
+
+            <!-- Right Side: Editor & Results -->
+            <div class="editor-section">
+                <!-- Dropdown for language, fixed to Java for now -->
+                <div style="margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 0.9rem; color: var(--text-secondary); font-weight: 600;">CODE EDITOR</span>
+                    <select class="form-control" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.85rem;" disabled>
+                        <option value="java">Java 17+</option>
+                    </select>
+                </div>
+                
+                <textarea id="codeEditor" class="code-editor" spellcheck="false">public class Main {
+    public static void main(String[] args) {
+        // Write your code here
+        
+    }
+}</textarea>
+                
+                <div class="editor-actions">
+                    <button class="btn btn-primary" onclick="submitCode()">Run Code & Submit</button>
+                </div>
+
+                <!-- Feedback Panel -->
+                <div id="feedbackPanel" class="feedback-panel">
+                    <div class="feedback-title">
+                        <span id="feedbackIcon">⚡</span>
+                        <span id="feedbackHeading">Submission Result</span>
+                        <span id="scoreBadge" class="badge" style="margin-left: auto;"></span>
+                    </div>
+                    <div id="feedbackMessage" class="feedback-message"></div>
+                    
+                    <div style="margin-top: 1rem;">
+                        <span style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase;">Engine Output</span>
+                        <div id="consoleOutput" class="code-block" style="margin-top: 0.5rem; font-size: 0.85rem; max-height: 150px; overflow-y: auto;">
+                            No output.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const problemId = urlParams.get('id');
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if(!api.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const problem = await api.request(`/problems/${problemId}`);
+                document.getElementById('problemDesc').innerHTML = `
+                    <h1>${problem.title}</h1>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 2rem;">Problem ID: #${problem.id}</p>
+                    
+                    <div style="font-size: 1.05rem; line-height: 1.7;">
+                        ${problem.description.replace(/\n/g, '<br>')}
+                    </div>
+
+                    <h3 class="section-title">Input Format</h3>
+                    <p>${problem.inputFormat}</p>
+
+                    <h3 class="section-title">Output Format</h3>
+                    <p>${problem.outputFormat}</p>
+
+                    <h3 class="section-title">Sample Input</h3>
+                    <div class="code-block">${problem.sampleInput}</div>
+
+                    <h3 class="section-title">Sample Output</h3>
+                    <div class="code-block">${problem.sampleOutput}</div>
+                `;
+            } catch (err) {
+                document.getElementById('problemDesc').innerHTML = `<p style="color: var(--error)">Error loading problem.</p>`;
+            }
+        });
+
+        async function submitCode() {
+            const code = document.getElementById('codeEditor').value;
+            const panel = document.getElementById('feedbackPanel');
+            panel.classList.remove('visible');
+
+            try {
+                const response = await api.request('/submissions/submit', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        problemId: parseInt(problemId),
+                        code: code,
+                        language: 'java'
+                    })
+                });
+
+                showFeedback(response);
+            } catch (err) {
+                alert("Failed to submit code: " + err.message);
+            }
+        }
+
+        function showFeedback(submission) {
+            const panel = document.getElementById('feedbackPanel');
+            const heading = document.getElementById('feedbackHeading');
+            const msg = document.getElementById('feedbackMessage');
+            const output = document.getElementById('consoleOutput');
+            const badge = document.getElementById('scoreBadge');
+            
+            heading.innerText = `Status: ${submission.status}`;
+            msg.innerText = submission.feedback || "No AI feedback available.";
+            output.innerText = submission.output || "No output generated.";
+            
+            badge.innerText = `Score: ${submission.score}`;
+            if(submission.score === 100) {
+                badge.className = 'badge badge-success';
+                panel.style.borderLeftColor = 'var(--success)';
+            } else if(submission.score > 0) {
+                badge.className = 'badge badge-warning';
+                panel.style.borderLeftColor = 'var(--warning)';
+            } else {
+                badge.className = 'badge badge-error';
+                panel.style.borderLeftColor = 'var(--error)';
+            }
+
+            panel.classList.add('visible');
+        }
+    </script>
+</body>
+</html>

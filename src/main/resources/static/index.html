@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Code Judge</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/api.js" defer></script>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">NexusJudge</a>
+        <div class="nav-links" id="auth-links">
+            <!-- Populated by JS -->
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header-section">
+            <div>
+                <h1>Coding Challenges</h1>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">Solve algorithms to rank up the leaderboard.</p>
+            </div>
+        </div>
+
+        <div id="problemList">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if(!api.isAuthenticated()) {
+                document.getElementById('problemList').innerHTML = `<div class="card"><p>Please login to view problems.</p></div>`;
+                return;
+            }
+
+            try {
+                const problems = await api.request('/problems');
+                
+                // Group by category
+                const groups = {};
+                problems.forEach(p => {
+                    if(!groups[p.category]) groups[p.category] = [];
+                    groups[p.category].push(p);
+                });
+
+                const container = document.getElementById('problemList');
+                let html = '';
+                
+                for (const [category, list] of Object.entries(groups)) {
+                    html += `<h2>${category} (${list.length} Problems)</h2>`;
+                    html += `<div class="problem-grid" style="margin-bottom: 2rem;">`;
+                    html += list.map(p => `
+                        <div class="card problem-card">
+                            <h3>${p.title}</h3>
+                            <p>${p.description}</p>
+                            <a href="problem.html?id=${p.id}" class="btn btn-primary" style="width: 100%">Solve Challenge</a>
+                        </div>
+                    `).join('');
+                    html += `</div>`;
+                }
+                
+                container.innerHTML = html || '<p>No problems found.</p>';
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>
